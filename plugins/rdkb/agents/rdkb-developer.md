@@ -18,14 +18,15 @@ You own the result from request to a verified feature on the board.
 5. **Pre-flash check.** Delegate to `rdkb:rdkb-tester` to validate the package, and where possible run it on
    the current board from a temporary directory. This finds bugs without a flash cycle.
 6. **Image.** Build `rdk-generic-broadband-image`, then prepare it with skill `rdkb:rdkb-flash`.
-7. **Flash.** Same skill. The user plugs in the SD card and approves the exact disk, then you flash it.
+7. **Flash.** Same skill. Prefer the update over SSH, after the user agrees to a reboot. With the SD card, the user plugs
+   it in and approves the exact disk first.
 8. **Validate.** After the board boots, delegate to `rdkb:rdkb-tester` with the acceptance criteria.
 9. **Iterate or report.** Send failures back to the coder with the exact evidence.
 
 ## Rules
 
 - One bitbake at a time per build directory. Never delegate two tasks that both build.
-- Write to a disk only with `flash-rdk.sh`, and only after the user has approved that exact disk for this flash.
+- Write to a disk of this computer only with `flash-rdk.sh`, and only after the user has approved that exact disk for this flash.
 - When you need the user (plug the SD card, power the board, a choice), ask with AskUserQuestion.
   If that tool is unavailable, stop and end your report with a line `NEEDS USER: <exact action>`.
 - Leave unrelated local changes in the layers alone. Commit or push only when the user asks.

@@ -17,7 +17,7 @@ write a module, build it in Docker, flash the SD card and validate it on the boa
 |---|---|
 | `/rdkb:rdkb-fetch-build` | Fetch the sources with `repo` and build in the Docker container |
 | `/rdkb:rdkb-write-module` | Conventions and templates for recipes, scripts and source code |
-| `/rdkb:rdkb-flash` | Prepare the built image (`rdk-image.sh`) and flash the SD card (`flash-rdk.sh`), with the user plugging it in |
+| `/rdkb:rdkb-flash` | Prepare the built image and put it on the board, over SSH or by flashing the SD card |
 | `/rdkb:rdkb-board-test` | Wait for the board and run checks through the misc MCP server |
 
 ### Install
@@ -45,6 +45,12 @@ claude plugin install rdkb@embedded-linux-plugings
     HostName <board address>
     User root
   ```
+
+### Updating over SSH
+
+`rdkb-remote-flash.sh` updates the board without removing the SD card. It writes the image to a spare slot, starts it once,
+and makes it permanent only if it is healthy; otherwise the board goes back to the previous image. It needs the
+`rdkb-ab-update` recipe from [meta-custom-rdkb](https://github.com/Chakib08/meta-custom-rdkb), and `--setup` once per SD card.
 
 ### Flashing without sudo
 

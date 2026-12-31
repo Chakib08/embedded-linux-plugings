@@ -1,12 +1,12 @@
 ---
 name: rdkb-flash
-description: Prepare the built RDK-B image and flash it to the Raspberry Pi 4 SD card, without root. Copies and decompresses the image from the Yocto deploy directory, asks the user to plug in the card, gets their approval for the exact disk, then flashes and verifies it. Use after a successful image build, when the board needs the new image.
+description: Prepare the built RDK-B image and put it on the Raspberry Pi 4, either over SSH with automatic fallback (no SD card handling) or by flashing the SD card in this computer. Use after a successful image build, when the board needs the new image.
 allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/scripts/rdk-image.sh" *)
 ---
 
-# Prepare the image and flash the SD card
+# Put an image on the board
 
-Flashing erases a disk. The user plugs in the card and approves the disk; you run the scripts.
+Prefer the update over SSH. Use the SD card only if the board does not answer over SSH, the card is new, or the user asks.
 
 ## 1. Prepare the image
 
@@ -23,7 +23,43 @@ The old files are kept if anything fails. Override the workspace with `RDKB_WORK
 Check that the build time it prints is the build you just made: a no-op bitbake leaves the old image in place.
 Keep the printed `imagename`: the tester compares it with `/version.txt` on the board.
 
-## 2. Find the SD card
+## 2. Update over SSH
+
+Tell the user that the board will reboot, and get their go-ahead. Then run in the background (about 4 minutes):
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/rdkb-remote-flash.sh"
+```
+
+It writes the image to the unused slot, verifies it, starts it once, checks that the right image runs with no new failed
+units, and only then makes it permanent. Exit code 0 with `is now the default` means success. If the new image crashes, hangs
+or is not healthy, the board goes back to the previous one.
+
+- `--setup`: needed once per SD card, adds two 2 GB partitions to the card in use. Ask the user first, and save
+  the partition table, `/boot` and `/nvram` to this computer before running it.
+- `--clean`: start with the image's own `/nvram`. By default the board keeps its settings and SSH host key.
+- `--no-commit`: leave the image on trial. Any reset, or 15 minutes, returns to the previous image. Keep it with
+  `ssh rpi-rdkb /usr/sbin/rdkb-ab commit`.
+
+| Partition | Use |
+|---|---|
+| `p1` | Boot files: recovery kernel at the top level, slot kernels in `a/` and `b/` |
+| `p2` | Recovery system, never written over SSH |
+| `p3`, `p4` | Slots A and B |
+
+`/usr/sbin/rdkb-ab status` on the board shows the running and the default slot. `/usr/sbin/rdkb-ab recovery` makes `p2` the default again.
+The board side is the `rdkb-ab-update` recipe in `meta-custom-rdkb`. The kernel, device trees, `config.txt` and root
+filesystem come from the new image; the Raspberry Pi firmware files (`start4.elf`) do not: use the SD card for those. If the board does not come back within 15 minutes, ask the
+user to power-cycle it.
+
+The host key does not change, so do not use `--reflashed` afterwards. Continue with the `rdkb-board-test` skill.
+
+## 3. Flash the SD card in this computer
+
+This erases a disk. The user plugs in the card and approves the disk; you run the script. It also removes the update slots:
+the next update over SSH needs `--setup` again.
+
+### Find the card
 
 1. Record the disks before the card is plugged in: `lsblk -d -o NAME,SIZE,RM,TRAN,MODEL`
 2. Ask the user to power off the board (`poweroff` over SSH first, if they agree), move its SD card to this computer,
@@ -31,7 +67,7 @@ Keep the printed `imagename`: the tester compares it with `/version.txt` on the 
 3. Run `lsblk` again. The card is the disk that appeared or whose size changed from 0B. If that is not clearly one
    disk, stop and ask.
 
-## 3. Flash
+### Flash
 
 1. Get approval for this flash: name the device, its size and model, and the image build time, and ask whether to
    erase it. Plugging in the card is not approval, and neither is an earlier flash.
@@ -43,7 +79,7 @@ Keep the printed `imagename`: the tester compares it with `/version.txt` on the 
 3. Ask the user to put the card back and power the board. Then wait for it, and refresh its host key, with the
    `rdkb-board-test` skill.
 
-The script writes through a Docker container that gets only the target disk and the read-only image, so it needs no
+`flash-rdk.sh` writes through a Docker container that gets only the target disk and the read-only image, so it needs no
 sudo, but `docker ps` must work. It refuses the system disk, disks that are neither removable nor USB, and cards smaller
 than the image. It unmounts the card's partitions, writes, and reads the data back to verify it. Never bypass its checks
 or give a container another disk. Without `--yes` it asks for a typed `yes`, for users who run it by hand.
