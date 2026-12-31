@@ -1,0 +1,12 @@
+{
+  "name": "embedded-linux-plugings",
+  "owner": { "name": "Mohamed Lamine KARTOBI" },
+  "description": "Claude Code plugins for embedded Linux development",
+  "plugins": [
+    {
+      "name": "rdkb",
+      "source": "./plugins/rdkb",
+      "description": "Agents and skills for Yocto RDK-B development: write, build, flash and test on a Raspberry Pi 4"
+    }
+  ]
+}
