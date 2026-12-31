@@ -6,7 +6,7 @@ allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/scripts/rdkb-bitbake.sh" *)
 
 # Fetch and build RDK-B
 
-Based on https://gitlab.com/rdkb-dev/manifests (README). Sources and builds live in a host directory
+Based on https://github.com/Chakib08/manifests (README). Sources and builds live in a host directory
 mounted into a Docker container; edit on the host, build in the container.
 
 | | Default |
@@ -37,14 +37,14 @@ docker run -d --name rdkb-env -v ~/rdkb-dev:/home/linuxuser/rdkb-dev \
 ```
 
 The container user is uid 1000; the host user must match or the mount is not writable. `repo` also needs a git
-identity in the container, and the GitLab or RDK Central remotes may need credentials: ask the user to
+identity in the container, and the RDK Central remotes may need credentials: ask the user to
 set these up (for example `docker cp ~/.gitconfig rdkb-env:/home/linuxuser/`). Do not read or print `.netrc`.
 
 ## Fetch sources (only if missing, or the user asks to sync)
 
 ```bash
 docker exec rdkb-env bash -c 'cd ~/rdkb-dev &&
-  repo init -u https://gitlab.com/meta1601722/manifests -m custom-rdkb.xml -b main &&
+  repo init -u https://github.com/Chakib08/manifests -m custom-rdkb.xml -b main &&
   repo sync --no-clone-bundle --no-tags'
 ```
 

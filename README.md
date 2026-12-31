@@ -36,7 +36,7 @@ claude plugin install rdkb@embedded-linux-plugings
 ### Requirements
 
 - Docker, and about 100 GB of disk for the workspace. Setup and source fetching are described in the
-  `rdkb-fetch-build` skill, based on the [manifests README](https://gitlab.com/rdkb-dev/manifests).
+  `rdkb-fetch-build` skill, based on the [manifests README](https://github.com/Chakib08/manifests).
 - [misc-mcp-server](https://github.com/Chakib08/misc-mcp-server) registered in Claude Code as `misc`.
 - An SSH alias for the board in `~/.ssh/config`:
 
