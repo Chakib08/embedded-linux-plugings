@@ -1,12 +1,12 @@
 ---
 name: rdkb-flash
 description: Prepare the built RDK-B image and put it on the Raspberry Pi 4, either over SSH with automatic fallback (no SD card handling) or by flashing the SD card in this computer. Use after a successful image build, when the board needs the new image.
-allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/scripts/rdk-image.sh" *)
+allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/scripts/rdk-image.sh" *), Bash(bash "${CLAUDE_SKILL_DIR}/scripts/rdkb-remote-flash.sh" --check)
 ---
 
 # Put an image on the board
 
-Prefer the update over SSH. Use the SD card only if the board does not answer over SSH, the card is new, or the user asks.
+Board running RDK-B: update it over SSH. Anything else: flash the SD card plugged into this computer.
 
 ## 1. Prepare the image
 
@@ -23,7 +23,24 @@ The old files are kept if anything fails. Override the workspace with `RDKB_WORK
 Check that the build time it prints is the build you just made: a no-op bitbake leaves the old image in place.
 Keep the printed `imagename`: the tester compares it with `/version.txt` on the board.
 
-## 2. Update over SSH
+## 2. Choose the method
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/rdkb-remote-flash.sh" --check
+```
+
+This changes nothing on the board. Follow the `method` it prints, and tell the user the `reason`:
+
+| `method` | Meaning | Do |
+|---|---|---|
+| `ssh` | RDK-B with update slots | Section 3 |
+| `ssh-setup` | RDK-B without update slots | Section 3 with `--setup`, after asking the user |
+| `sdcard` | Not RDK-B, not a Raspberry Pi 4, unknown layout, or no answer over SSH | Section 4 |
+
+If the reason is that the board does not answer, first ask the user whether it is powered on and connected, and check again:
+an RDK-B board that is off or still booting does not need its card removed. If the user asks for the SD card, use section 4.
+
+## 3. Update over SSH
 
 Tell the user that the board will reboot, and get their go-ahead. Then run in the background (about 4 minutes):
 
@@ -54,7 +71,7 @@ user to power-cycle it.
 
 The host key does not change, so do not use `--reflashed` afterwards. Continue with the `rdkb-board-test` skill.
 
-## 3. Flash the SD card in this computer
+## 4. Flash the SD card in this computer
 
 This erases a disk. The user plugs in the card and approves the disk; you run the script. It also removes the update slots:
 the next update over SSH needs `--setup` again.

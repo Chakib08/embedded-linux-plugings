@@ -48,6 +48,8 @@ claude plugin install rdkb@embedded-linux-plugings
 
 ### Updating over SSH
 
+The skill checks the board first: if it runs RDK-B it is updated over SSH, otherwise you plug its SD card into this computer.
+
 `rdkb-remote-flash.sh` updates the board without removing the SD card. It writes the image to a spare slot, starts it once,
 and makes it permanent only if it is healthy; otherwise the board goes back to the previous image. It needs the
 `rdkb-ab-update` recipe from [meta-custom-rdkb](https://github.com/Chakib08/meta-custom-rdkb), and `--setup` once per SD card.

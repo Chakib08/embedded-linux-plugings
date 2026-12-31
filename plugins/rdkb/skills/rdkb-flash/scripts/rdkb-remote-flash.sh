@@ -1,14 +1,17 @@
 #!/bin/bash
 # Update the RDK-B image on the board over SSH, without removing the SD card.
-# Usage: rdkb-remote-flash.sh [--setup] [--clean] [--no-commit] [target] [image]
+# Usage: rdkb-remote-flash.sh --check [target]
+#        rdkb-remote-flash.sh [--setup] [--clean] [--no-commit] [target] [image]
+#   --check      only print how to flash this board: method=ssh, ssh-setup or sdcard. Changes nothing
 #   --setup      add the two slot partitions first (once per SD card)
 #   --clean      start with the image's own /nvram instead of keeping the board's settings
 #   --no-commit  leave the new image on trial: it goes back by itself after 15 minutes or at the next reset
 set -euo pipefail
 
-SETUP=0 CLEAN="" COMMIT=1
+CHECK=0 SETUP=0 CLEAN="" COMMIT=1
 while [[ "${1:-}" == --* ]]; do
     case "$1" in
+        --check) CHECK=1 ;;
         --setup) SETUP=1 ;;
         --clean) CLEAN="--clean" ;;
         --no-commit) COMMIT=0 ;;
@@ -51,6 +54,41 @@ wait_boot() {
     done
     return 1
 }
+
+# Set METHOD and REASON. The SSH update only fits RDK-B on a Raspberry Pi 4 that runs from the SD card layout it knows.
+choose_method() {
+    local facts image model root slots
+    METHOD=sdcard
+    if ! facts="$(query '
+        echo "image=$(sed -n "s/^imagename://p" /version.txt 2>/dev/null)"
+        echo "model=$(tr -d "\000" < /proc/device-tree/model 2>/dev/null)"
+        echo "root=$(sed -n "s/.*root=\([^ ]*\).*/\1/p" /proc/cmdline)"
+        if [ -b /dev/mmcblk0p3 ] && [ -b /dev/mmcblk0p4 ]; then echo slots=yes; else echo slots=no; fi')"; then
+        REASON="$TARGET does not answer over SSH"
+        return
+    fi
+    image="$(value image "$facts")" model="$(value model "$facts")"
+    root="$(value root "$facts")" slots="$(value slots "$facts")"
+    if [[ "$image" != rdkb-* ]]; then
+        REASON="$TARGET does not run RDK-B"
+    elif [[ "$model" != "Raspberry Pi 4"* ]]; then
+        REASON="$TARGET is not a Raspberry Pi 4 (${model:-unknown model})"
+    elif [[ "$root" != /dev/mmcblk0p[234] ]]; then
+        REASON="$TARGET has an unknown disk layout (root=${root:-unknown})"
+    elif [ "$slots" = yes ]; then
+        METHOD=ssh REASON="$TARGET runs $image and has update slots"
+    else
+        METHOD=ssh-setup REASON="$TARGET runs $image but has no update slots yet"
+    fi
+}
+
+choose_method
+if [ "$CHECK" -eq 1 ]; then
+    echo "method=$METHOD"
+    echo "reason=$REASON"
+    exit 0
+fi
+[ "$METHOD" != sdcard ] || die "$REASON, flash its SD card instead"
 
 [ -f "$IMAGE" ] || die "image $IMAGE not found"
 [ -f "$AB" ] || die "$AB not found"
