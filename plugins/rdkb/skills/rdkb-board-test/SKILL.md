@@ -61,5 +61,8 @@ dmesg | grep -iE 'error|oops|segfault' | tail
 dmcli eRT getv Device.DeviceInfo.ModelName   # CCSP data model
 ```
 
+Commands sent over SSH do not have `/usr/sbin` in their PATH: call `/usr/sbin/iptables -S` by its full path. `dmcli` can
+return 1 even when it works, so check its output for `Execution succeed`, not its exit code.
+
 Many units can fail on this reference image for unrelated reasons. Record `systemctl --failed` before flashing, so that
 only new failures count against the change.
