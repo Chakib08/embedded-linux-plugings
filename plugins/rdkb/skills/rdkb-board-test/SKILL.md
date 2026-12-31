@@ -44,7 +44,7 @@ board from a directory under `/tmp`. Do not install it on the root filesystem. R
    A new image generates new SSH host keys, so the old one is refused. `--reflashed` forgets the old key in
    `~/.ssh/known_hosts` and in the MCP container. Use it only right after a flash: at any other time a changed key is
    a warning to report to the user. The board may also have a new IP address; ask the user if it does not answer.
-2. Confirm the image: `cat /version.txt`; `imagename` must match the one printed by `rdk-image`.
+2. Confirm the image: `cat /version.txt`; `imagename` must match the one printed by `rdk-image.sh`.
 3. Let the boot settle: `systemctl is-system-running` (`starting` means wait; `degraded` means look at failed units).
 
 ## Checks

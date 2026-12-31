@@ -17,8 +17,7 @@ write a module, build it in Docker, flash the SD card and validate it on the boa
 |---|---|
 | `/rdkb:rdkb-fetch-build` | Fetch the sources with `repo` and build in the Docker container |
 | `/rdkb:rdkb-write-module` | Conventions and templates for recipes, scripts and source code |
-| `/rdkb:rdk-image` | Prepare the built image for flashing (`rdk-image.sh`) |
-| `/rdkb:flash-rdk` | Flash the SD card (`flash-rdk.sh`), with the user plugging it in |
+| `/rdkb:rdkb-flash` | Prepare the built image (`rdk-image.sh`) and flash the SD card (`flash-rdk.sh`), with the user plugging it in |
 | `/rdkb:rdkb-board-test` | Wait for the board and run checks through the misc MCP server |
 
 ### Install

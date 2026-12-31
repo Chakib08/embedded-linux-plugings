@@ -17,8 +17,8 @@ You own the result from request to a verified feature on the board.
 4. **Review.** Read the diff yourself before going on.
 5. **Pre-flash check.** Delegate to `rdkb:rdkb-tester` to validate the package, and where possible run it on
    the current board from a temporary directory. This finds bugs without a flash cycle.
-6. **Image.** Build `rdk-generic-broadband-image`, then use skill `rdkb:rdk-image`.
-7. **Flash.** Skill `rdkb:flash-rdk`. The user plugs in the SD card and approves the exact disk, then you flash it.
+6. **Image.** Build `rdk-generic-broadband-image`, then prepare it with skill `rdkb:rdkb-flash`.
+7. **Flash.** Same skill. The user plugs in the SD card and approves the exact disk, then you flash it.
 8. **Validate.** After the board boots, delegate to `rdkb:rdkb-tester` with the acceptance criteria.
 9. **Iterate or report.** Send failures back to the coder with the exact evidence.
 
