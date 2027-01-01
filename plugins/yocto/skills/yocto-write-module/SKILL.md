@@ -109,6 +109,19 @@ return meaningful exit codes, and send errors to stderr. Check with `sh -n`, and
 Do not assume a word size: use `%zu`, `PRIu64` and fixed-width types. Check every return value, build cleanly with
 `-Wall -Wextra`, print errors to stderr and return non-zero on failure. A service logs to stdout, which goes to journald.
 
+## Drivers: read the datasheet first
+
+Before writing a driver or a device tree node, take the facts from the chip's datasheet with the misc MCP server:
+
+1. `mcp__misc__pdf_list` shows the PDFs in `~/datasheets`. If the datasheet is missing, ask the user to put it there.
+2. `pdf_info` for the sections, then `pdf_search` for the register, bit or term.
+3. `pdf_tables` and `pdf_read` on those pages: bus address, register map, reset values, access type, timing, power-up sequence.
+4. `pdf_render` the page to check every address, bit position and reset value that goes into the code, and to read timing
+   diagrams. Extracted text can merge columns and lose the overbar of active-low signals.
+
+Name the document, its revision and the section or table next to the register definitions. Check first whether the kernel
+already has a driver for the chip: enabling it with a device tree node is better than writing a new one.
+
 ## Verify the package
 
 After building with the `yocto-fetch-build` skill, in the build directory:
