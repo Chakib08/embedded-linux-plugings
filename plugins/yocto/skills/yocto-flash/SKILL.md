@@ -14,7 +14,7 @@ method that keeps the current system as a fallback.
 Name the packages the image must contain, so that a stale or incomplete image is caught before flashing:
 
 ```bash
-bash "${CLAUDE_SKILL_DIR}/scripts/yocto-image.sh" -w <workspace> hello-claude
+bash "${CLAUDE_SKILL_DIR}/scripts/yocto-image.sh" -w <workspace> <packages>
 ```
 
 The script checks the image manifest for those packages, then replaces `~/$IMAGE-$MACHINE.wic.bz2` and `~/$IMAGE.wic`.
