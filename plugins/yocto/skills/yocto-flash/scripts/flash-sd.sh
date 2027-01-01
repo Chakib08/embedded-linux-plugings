@@ -1,9 +1,10 @@
 #!/bin/bash
-# Flash the RDK-B image to an SD card. Usage: flash-rdk.sh [--yes] [device] [image]
-#   --yes  skip the confirmation prompt; the device must then be given explicitly
+# Flash the prepared image of a workspace to an SD card. Usage: flash-sd.sh [-w workspace] [--yes] <device> [image]
+#   --yes  skip the confirmation prompt
 # Runs without sudo: a Docker container that is given only the target disk does the writing, so the user must be
 # in the docker group.
 set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../../../lib/project.sh"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -12,20 +13,26 @@ NC='\033[0m'
 
 die() { echo -e "${RED}Error: $*${NC}" >&2; exit 1; }
 
-ASSUME_YES=0
-if [ "${1:-}" = "--yes" ]; then
-    ASSUME_YES=1
+ASSUME_YES=0 DIR=""
+while [[ "${1:-}" == -* ]]; do
+    case "$1" in
+        -w) [ $# -ge 2 ] || die "-w needs a workspace"; DIR="$2"; shift ;;
+        --yes) ASSUME_YES=1 ;;
+        *) die "unknown option $1" ;;
+    esac
     shift
-    [ $# -ge 1 ] || die "--yes needs an explicit device"
-fi
-DEVICE="${1:-/dev/sdb}"
-IMAGE="${2:-$HOME/rdk-generic-broadband-image.wic}"
-CONTAINER_IMAGE="${RDKB_FLASH_IMAGE:-mohamedlaminek/yocto-rdk:ubuntu-20.04}"
+done
+[ $# -ge 1 ] || die "give the device to flash, for example /dev/sdb"
+load_project "$DIR"
+DEVICE="$1"
+IMAGE_FILE="${2:-$HOME/$IMAGE.wic}"
+# Any image with bash, dd and cmp will do: use the one of the build container
+CONTAINER_IMAGE="$(docker inspect "$CONTAINER" --format '{{.Image}}')" || die "container $CONTAINER not found"
 
-echo -e "${YELLOW}RDK Broadband Image Flashing Tool${NC}"
+echo -e "${YELLOW}SD card flashing tool ($PROJECT)${NC}"
 echo "========================================="
 
-[ -f "$IMAGE" ] || die "image file '$IMAGE' not found"
+[ -f "$IMAGE_FILE" ] || die "image file '$IMAGE_FILE' not found"
 if [ ! -b "$DEVICE" ]; then
     lsblk -d
     die "$DEVICE is not a block device (is the SD card plugged in?)"
@@ -43,13 +50,13 @@ if [ "$RM" != "1" ] && [ "$TRAN" != "usb" ] && [[ "$DEVICE" != /dev/mmcblk* ]]; 
     die "$DEVICE is neither removable nor USB"
 fi
 
-IMAGE_SIZE="$(stat -c %s "$IMAGE")"
+IMAGE_SIZE="$(stat -c %s "$IMAGE_FILE")"
 DEVICE_SIZE="$(lsblk -bdno SIZE "$DEVICE" | tr -d ' ')"
 [ "$DEVICE_SIZE" -ge "$IMAGE_SIZE" ] || die "$DEVICE ($DEVICE_SIZE bytes) is smaller than the image, or has no card"
 
 docker image inspect "$CONTAINER_IMAGE" >/dev/null 2>&1 || die "Docker image $CONTAINER_IMAGE is not available"
 
-echo "Image:  $IMAGE ($(date -r "$IMAGE" '+%F %T'))"
+echo "Image:  $IMAGE_FILE ($(date -r "$IMAGE_FILE" '+%F %T'))"
 echo -e "${YELLOW}Target:${NC}"
 lsblk -o NAME,SIZE,TYPE,TRAN,MODEL,MOUNTPOINTS "$DEVICE"
 echo ""
@@ -72,7 +79,7 @@ echo -e "${GREEN}Starting flash process...${NC}"
 # The read-back uses direct I/O so that it checks the card itself, not the page cache.
 docker run --rm --user 0 --network none --cap-drop ALL --security-opt no-new-privileges --read-only \
     --device "$DEVICE:/dev/target" \
-    --mount "type=bind,source=$(readlink -f "$IMAGE"),target=/image.wic,readonly" \
+    --mount "type=bind,source=$(readlink -f "$IMAGE_FILE"),target=/image.wic,readonly" \
     --entrypoint /bin/bash "$CONTAINER_IMAGE" -c '
         set -euo pipefail
         size=$(stat -c %s /image.wic)

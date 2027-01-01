@@ -4,9 +4,14 @@
   "description": "Claude Code plugins for embedded Linux development",
   "plugins": [
     {
+      "name": "yocto",
+      "source": "./plugins/yocto",
+      "description": "Agents and skills for Yocto development: write, build, flash and test on a board"
+    },
+    {
       "name": "rdkb",
       "source": "./plugins/rdkb",
-      "description": "Agents and skills for Yocto RDK-B development: write, build, flash and test on a Raspberry Pi 4"
+      "description": "RDK-B extension of the yocto plugin: RDK-B sources, conventions, data model checks and updates over SSH"
     }
   ]
 }

@@ -1,8 +1,9 @@
 {
   "name": "rdkb",
-  "version": "0.1.0",
-  "description": "Agents and skills for Yocto RDK-B development: write, build, flash and test on a Raspberry Pi 4",
+  "version": "0.2.0",
+  "description": "RDK-B extension of the yocto plugin: RDK-B sources, conventions, data model checks and updates over SSH",
   "author": { "name": "Mohamed Lamine KARTOBI" },
   "repository": "https://github.com/Chakib08/embedded-linux-plugings",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": ["yocto"]
 }

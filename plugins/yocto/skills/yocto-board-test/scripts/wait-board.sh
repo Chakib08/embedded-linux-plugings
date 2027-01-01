@@ -1,14 +1,20 @@
 #!/bin/bash
-# Wait until the board answers over SSH. Usage: wait-board.sh [--reflashed] [target] [timeout seconds]
+# Wait until the board answers over SSH, then print its running image and uptime.
+# Usage: wait-board.sh [-w workspace] [--reflashed] [timeout seconds]
 set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../../../lib/project.sh"
 
-REFLASHED=0
-if [ "${1:-}" = "--reflashed" ]; then
-    REFLASHED=1
+REFLASHED=0 DIR=""
+while [[ "${1:-}" == -* ]]; do
+    case "$1" in
+        -w) [ $# -ge 2 ] || { echo "-w needs a workspace" >&2; exit 2; }; DIR="$2"; shift ;;
+        --reflashed) REFLASHED=1 ;;
+        *) echo "Unknown option $1" >&2; exit 2 ;;
+    esac
     shift
-fi
-TARGET="${1:-rpi-rdkb}"
-TIMEOUT="${2:-240}"
+done
+load_project "$DIR"
+TIMEOUT="${1:-240}"
 MCP_CONTAINER="${MISC_MCP_CONTAINER:-misc-mcp}"
 
 if [ "$REFLASHED" -eq 1 ]; then
@@ -25,7 +31,7 @@ fi
 END=$((SECONDS + TIMEOUT))
 while [ "$SECONDS" -lt "$END" ]; do
     if OUT="$(ssh -o BatchMode=yes -o ConnectTimeout=4 -o StrictHostKeyChecking=accept-new "$TARGET" \
-        'cat /version.txt | head -n 1; uptime' 2>&1)"; then
+        "$IMAGE_NAME_COMMAND; uptime" 2>&1)"; then
         echo "$OUT"
         exit 0
     fi

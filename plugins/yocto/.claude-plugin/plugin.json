@@ -1,0 +1,8 @@
+{
+  "name": "yocto",
+  "version": "0.1.0",
+  "description": "Agents and skills for Yocto development: write, build, flash and test on a board",
+  "author": { "name": "Mohamed Lamine KARTOBI" },
+  "repository": "https://github.com/Chakib08/embedded-linux-plugings",
+  "license": "MIT"
+}
