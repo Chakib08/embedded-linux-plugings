@@ -56,8 +56,8 @@ Yocto 6.0 "wrynose", machine `raspberrypi4-64`, from the `rpi-wrynose` branch of
      repo sync --no-clone-bundle --no-tags'
    ```
 3. Project description: `cp "${CLAUDE_SKILL_DIR}/../../profiles/rpi.conf" ~/rpi-dev/yocto-project.conf`
-4. SSH access: the image has no password login. Put the public keys that may log in as root in `~/rpi-dev/authorized_keys`
-   before building the image. Never commit that file.
+4. SSH access: from a private address `ssh root@<board>` needs no password and no key. Other addresses need a key: to allow
+   some, put the public keys in `~/rpi-dev/authorized_keys` before building the image. Never commit that file.
 
 On an existing workspace run `repo status` first and tell the user about local changes. Do not use `--force-sync`.
 

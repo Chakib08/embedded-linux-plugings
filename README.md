@@ -53,7 +53,7 @@ claude plugin install rdkb@embedded-linux-plugings               # optional, als
   Host rpi
     HostName <board address>
     User root
-    IdentityFile ~/.ssh/<your key>
+    IdentityFile ~/.ssh/<your key>    # only if the board asks for one
   ```
 
 ## Use
