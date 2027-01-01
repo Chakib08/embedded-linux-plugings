@@ -1,6 +1,6 @@
 #!/bin/sh
 # /init of the small system that rewrites the SD card the board starts from. It runs entirely from memory.
-# flash-over-network.sh builds it and writes /flash.conf:
+# rpi-flash-network.sh builds it and writes /flash.conf:
 #   MODE dry|write, STAGE (partition holding the image), CID and SECTORS of the card, SIZE and SHA of the image, XZ_SHA
 #
 # Until write_card starts, every failure restarts the board into its previous system, untouched.

@@ -6,7 +6,7 @@ allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/scripts/jetson-sdimage.sh" *)
 
 # Put an image on the Jetson Nano
 
-Extends `yocto:yocto-flash`. Its `flash-over-network.sh` only works on a Raspberry Pi 4; the Jetson has its own script here.
+Extends `yocto:yocto-flash`. The `rpi` plugin's network flash does not work on a Jetson, which has its own script here.
 
 | The board | Method |
 |---|---|
@@ -61,7 +61,7 @@ more, systemd hands over to `card-writer` in that memory. It checks the image, w
 
 ## 4. Write the card in this computer
 
-Follow sections 4 and 5 of `yocto:yocto-flash` with `-w ~/jetson-dev`: find the card, get approval for that exact disk, then run
+Follow sections 3 and 4 of `yocto:yocto-flash` with `-w ~/jetson-dev`: find the card, get approval for that exact disk, then run
 `flash-sd.sh`. The image is smaller than the card, so tools may say that the backup partition table is not at the end of
 the disk; that is harmless. A card shown with size 0 may still be plugged in but unreadable: look for "Not Ready" in
 `journalctl -k`, and have the user unplug and replug the whole reader.

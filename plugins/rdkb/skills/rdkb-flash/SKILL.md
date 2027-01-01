@@ -64,5 +64,5 @@ The host key does not change, so do not use `--reflashed` afterwards. Continue w
 
 ## 4. Flash the SD card in this computer
 
-Follow sections 4 and 5 of `yocto:yocto-flash` with `-w ~/rdkb-dev`. This also erases `/nvram` (Wi-Fi, syscfg) and removes the
+Follow sections 3 and 4 of `yocto:yocto-flash` with `-w ~/rdkb-dev`. This also erases `/nvram` (Wi-Fi, syscfg) and removes the
 update slots: the next update over SSH needs `--setup` again.

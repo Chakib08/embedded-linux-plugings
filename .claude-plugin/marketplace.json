@@ -9,6 +9,11 @@
       "description": "Agents and skills for Yocto development: write, build, flash and test on a board"
     },
     {
+      "name": "rpi",
+      "source": "./plugins/rpi",
+      "description": "Raspberry Pi 4 extension of the yocto plugin: native Yocto sources, conventions, network flashing and board checks"
+    },
+    {
       "name": "rdkb",
       "source": "./plugins/rdkb",
       "description": "RDK-B extension of the yocto plugin: RDK-B sources, conventions, data model checks and updates over SSH"

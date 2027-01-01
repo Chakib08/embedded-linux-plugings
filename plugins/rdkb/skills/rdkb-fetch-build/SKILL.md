@@ -43,6 +43,6 @@ RDK-B is on kirkstone and builds in Ubuntu 20.04. Newer Yocto releases do not bu
 With the script of `yocto:yocto-fetch-build`:
 
 ```bash
-yocto-bitbake.sh -w ~/rdkb-dev hello-claude                  # one recipe
+yocto-bitbake.sh -w ~/rdkb-dev foo                           # one recipe
 yocto-bitbake.sh -w ~/rdkb-dev rdk-generic-broadband-image   # full image, 1 to 2 hours from scratch
 ```

@@ -33,7 +33,6 @@ add to its skills and win where they differ. Tell every agent you start the work
 
 - One bitbake at a time on this computer. Never delegate two tasks that both build.
 - Write to a disk of this computer only with `flash-sd.sh`, and only after the user has approved that exact disk for this flash.
-- Rewrite a board's card with `flash-over-network.sh --yes` only after a dry run, and after the user has approved erasing it.
 - When you need the user (plug the SD card, power the board, a choice), ask with AskUserQuestion.
   If that tool is unavailable, stop and end your report with a line `NEEDS USER: <exact action>`.
 - Leave unrelated local changes in the layers alone. Commit or push only when the user asks.

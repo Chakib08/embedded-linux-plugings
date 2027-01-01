@@ -1,13 +1,18 @@
 #!/bin/bash
 # Rewrite the whole SD card of a running Raspberry Pi 4 over SSH, without removing the card.
 # The image is copied to the board, which then restarts once into a small system in memory that writes the card.
-# Usage: flash-over-network.sh [-w workspace] [-t ssh-alias] --dry-run|--yes [image.wic]
+# Usage: rpi-flash-network.sh [-w workspace] [-t ssh-alias] --dry-run|--yes [image.wic]
 #   --dry-run  do everything except writing the card, then return to the current system
 #   --yes      erase the card
 #   -t         alias of the board's current system, if it differs from TARGET in yocto-project.conf
 set -euo pipefail
 HERE="$(dirname "$(readlink -f "$0")")"
-. "$HERE/../../../lib/project.sh"
+LIB="$HERE/../../../../yocto/lib/project.sh"
+# Installed plugins are in <marketplace>/<plugin>/<version>/, a clone has them side by side
+[ -f "$LIB" ] || LIB="$(compgen -G "$HERE/../../../../../yocto/*/lib/project.sh" | sort -V | tail -n 1)"
+[ -f "$LIB" ] || { echo "Error: the yocto plugin is not installed" >&2; exit 1; }
+# shellcheck source=/dev/null
+. "$LIB"
 
 usage() { sed -n '4,7s/^# \?//p' "$0" >&2; exit 2; }
 die() { echo "Error: $*" >&2; exit 1; }
