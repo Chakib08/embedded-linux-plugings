@@ -1,6 +1,6 @@
 ---
 name: yocto-fetch-build
-description: Set up a Yocto workspace, fetch its sources with repo and build with BitBake inside a Docker container. Use to create a workspace, sync a manifest, or build a recipe or an image. Covers the native Raspberry Pi 4 project; other projects add their own extension skill.
+description: Set up a Yocto workspace, fetch its sources with repo and build with BitBake inside a Docker container. Use to create a workspace, sync a manifest, or build a recipe or an image. The rpi, jetson and rdkb plugins add what is specific to each board.
 allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/scripts/yocto-bitbake.sh" *)
 ---
 
@@ -36,41 +36,30 @@ df -h ~
 
 A first build needs 50 to 140 GB of disk and can take hours.
 
-## Native Raspberry Pi 4
+## Set up a workspace
 
-Yocto 6.0 "wrynose", machine `raspberrypi4-64`, from the `rpi-wrynose` branch of https://github.com/Chakib08/manifests.
+Each project plugin has the container, the manifest and the `yocto-project.conf` of its board:
 
-1. Container, only if missing. Its Dockerfile is in https://github.com/Chakib08/dockerfiles:
-   ```bash
-   mkdir -p ~/rpi-dev
-   docker build -t yocto-build:ubuntu-24.04 -f yocto-ubuntu-24.04.dockerfile .
-   docker run -d --name yocto-env -v ~/rpi-dev:/home/linuxuser/rpi-dev yocto-build:ubuntu-24.04
-   docker exec yocto-env git config --global user.name yocto
-   docker exec yocto-env git config --global user.email yocto@localhost
-   ```
-   The container user is uid 1000; for another host user, build with `--build-arg UID=$(id -u)`.
-2. Sources, only if missing or the user asks to sync:
-   ```bash
-   docker exec yocto-env bash -c 'cd ~/rpi-dev &&
-     repo init -u https://github.com/Chakib08/manifests -m rpi.xml -b rpi-wrynose &&
-     repo sync --no-clone-bundle --no-tags'
-   ```
-3. Project description: `cp "${CLAUDE_SKILL_DIR}/../../profiles/rpi.conf" ~/rpi-dev/yocto-project.conf`
-4. SSH access: from a private address `ssh root@<board>` needs no password and no key. Other addresses need a key: to allow
-   some, put the public keys in `~/rpi-dev/authorized_keys` before building the image. Never commit that file.
+| Plugin | Skill | Project |
+|---|---|---|
+| `rpi` | `rpi:rpi-fetch-build` | Raspberry Pi 4, native Yocto |
+| `jetson` | `jetson:jetson-fetch-build` | NVIDIA Jetson Nano |
+| `rdkb` | `rdkb:rdkb-fetch-build` | RDK-B on a Raspberry Pi 4 |
+
+If the plugin is not installed, tell the user: `claude plugin install <plugin>@embedded-linux-plugings`.
 
 On an existing workspace run `repo status` first and tell the user about local changes. Do not use `--force-sync`.
 
-For another board or release, copy `profiles/rpi.conf`, and check that the container meets the release's host requirements
-(distribution, Python, GCC): old releases need an old container, and new releases a new one.
+For another board or release, write a `yocto-project.conf` with the keys above, and check that the container meets the
+release's host requirements (distribution, Python, GCC): old releases need an old container, and new releases a new one.
 
 ## Build
 
 ```bash
-bash "${CLAUDE_SKILL_DIR}/scripts/yocto-bitbake.sh" -w ~/rpi-dev hello-claude                 # one recipe
-bash "${CLAUDE_SKILL_DIR}/scripts/yocto-bitbake.sh" -w ~/rpi-dev -c cleansstate hello-claude  # any bitbake arguments
-bash "${CLAUDE_SKILL_DIR}/scripts/yocto-bitbake.sh" -w ~/rpi-dev custom-rpi-image             # full image
-bash "${CLAUDE_SKILL_DIR}/scripts/yocto-bitbake.sh" -w ~/rpi-dev --shell 'bitbake-layers show-layers'
+bash "${CLAUDE_SKILL_DIR}/scripts/yocto-bitbake.sh" -w <workspace> foo                 # one recipe
+bash "${CLAUDE_SKILL_DIR}/scripts/yocto-bitbake.sh" -w <workspace> -c cleansstate foo  # any bitbake arguments
+bash "${CLAUDE_SKILL_DIR}/scripts/yocto-bitbake.sh" -w <workspace> <image>                   # full image
+bash "${CLAUDE_SKILL_DIR}/scripts/yocto-bitbake.sh" -w <workspace> --shell 'bitbake-layers show-layers'
 ```
 
 The wrapper starts the container, sources the project's `SETUP`, saves the full log, and prints a summary with the log path.

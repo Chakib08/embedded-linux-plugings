@@ -1,6 +1,6 @@
 ---
 name: yocto-flash
-description: Prepare a built Yocto image and write it to the board's whole SD card, over the network while the card stays in a running Raspberry Pi 4, or with the card in this computer. Use after a successful image build, when the board needs the new image.
+description: Prepare a built Yocto image and write it to the board's whole SD card, with the card in this computer. Use after a successful image build, when the board needs the new image. The rpi, jetson and rdkb plugins add flashing over the network.
 allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/scripts/yocto-image.sh" *)
 ---
 
@@ -25,38 +25,13 @@ Keep the printed `imagename`: the tester compares it with the running image on t
 
 ## 2. Choose the method
 
-- The board is a Raspberry Pi 4 that answers over SSH and runs from its SD card: section 3, the card stays in the board.
-- Anything else, or a board that no longer starts: sections 4 and 5, with the card in this computer.
+A flash skill in `EXTENSION_SKILLS` may be able to flash the board over the network, with the card left in place. Without one,
+or if the board does not start, use sections 3 and 4, with the card in this computer.
 
-Both erase the whole card: the current system, its settings and any other partition. Neither can go back to the old
-system. A project that needs a fallback uses two system partitions (A/B), as the RDK-B extension does.
+These erase the whole card: the current system, its settings and any other partition. They cannot go back to the old system. A
+project that needs a fallback uses two system partitions (A/B), as the `rdkb` plugin does.
 
-## 3. Flash over the network
-
-`flash-over-network.sh` copies the image to the board, which restarts once into a small system in memory, loads the image
-into memory, writes the card, reads it back and restarts. It needs the firmware's `tryboot`, systemd and busybox on
-the board, a mounted `/boot`, and free space on the root filesystem for the compressed image.
-
-1. Dry run. It does everything except writing the card: the image is written to memory and read back with the same code and
-   the board's own tools, and the board comes back to its current system. It restarts the
-   board twice, so ask first:
-   ```bash
-   bash "${CLAUDE_SKILL_DIR}/scripts/flash-over-network.sh" -w <workspace> --dry-run
-   ```
-   Go on only after exit code 0 and `DRY RUN OK`. Add `-t <ssh alias>` if the board currently runs another project's
-   system, whose alias differs from this workspace's `TARGET`.
-2. Get approval for this flash: name the board, its address, the card size and the image build time the dry run printed,
-   and say that everything on the card is erased. Tell the user to keep the board powered: until the write starts any
-   failure returns to the current system, but after that there is no way back without putting the card in a computer.
-3. Run the same command with `--yes` instead of `--dry-run`. Exit code 0 means a system with a new host key answers.
-   Exit code 1 with an installer log means the old system is still there: read the log, do not repeat blindly.
-   If it reports that the board does not answer, ask the user to restart it: the previous system starts again if nothing
-   was written, and its `/boot` still has the installer's files. Otherwise look for the board's MAC address on the network before
-   asking the user to move the card.
-4. Continue with the `yocto-board-test` skill and `--reflashed`. `card-installer.log` in the new boot partition must
-   contain `Verified`.
-
-## 4. Find the card in this computer
+## 3. Find the card in this computer
 
 1. Record the disks before the card is plugged in: `lsblk -d -o NAME,SIZE,RM,TRAN,MODEL`
 2. Ask the user to power off the board (`poweroff` over SSH first, if they agree), move its SD card to this computer,
@@ -65,7 +40,7 @@ the board, a mounted `/boot`, and free space on the root filesystem for the comp
 3. Run `lsblk` again. The card is the disk that appeared or whose size changed from 0B. If that is not clearly one
    disk, stop and ask.
 
-## 5. Flash the card in this computer
+## 4. Flash the card in this computer
 
 This erases a disk. The user approves the disk; you run the script.
 

@@ -1,6 +1,6 @@
 {
   "name": "jetson",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Jetson Nano extension of the yocto plugin: meta-tegra sources, conventions, SD card and network flashing, and board checks",
   "author": { "name": "Mohamed Lamine KARTOBI" },
   "repository": "https://github.com/Chakib08/embedded-linux-plugings",

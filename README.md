@@ -5,9 +5,12 @@ validate it over SSH.
 
 | Plugin | For |
 |---|---|
-| `yocto` | Any Yocto project. Includes a native Raspberry Pi 4 project (Yocto 6.0 "wrynose", 64-bit) |
+| `yocto` | The base: agents, build wrapper, SD card flashing and board tests for any Yocto project, whatever its distro |
+| `rpi` | Extension of `yocto` for a native Raspberry Pi 4 system (poky, Yocto 6.0 "wrynose", 64-bit) |
 | `rdkb` | Extension of `yocto` for RDK-B on a Raspberry Pi 4 (kirkstone, `raspberrypi4-rdk-broadband`) |
-| `jetson` | Extension of `yocto` for the NVIDIA Jetson Nano 4GB developer kit (kirkstone, meta-tegra) |
+| `jetson` | Extension of `yocto` for the NVIDIA Jetson Nano 4GB developer kit (poky, kirkstone, meta-tegra) |
+
+Each extension depends on `yocto` and on no other extension: install only the boards you use.
 
 ## yocto
 
@@ -21,8 +24,19 @@ validate it over SSH.
 |---|---|
 | `/yocto:yocto-fetch-build` | Set up a workspace, fetch the sources with `repo` and build in the Docker container |
 | `/yocto:yocto-write-module` | Conventions and templates for recipes, scripts and source code |
-| `/yocto:yocto-flash` | Prepare the built image and write the SD card, over the network or in this computer |
+| `/yocto:yocto-flash` | Prepare the built image and write the SD card in this computer |
 | `/yocto:yocto-board-test` | Wait for the board and run checks through the misc MCP server |
+
+## rpi
+
+`rpi:rpi-developer` is the main agent for the Raspberry Pi 4; it works with the `yocto` coder and tester:
+
+| Skill | What it adds |
+|---|---|
+| `/rpi:rpi-fetch-build` | Raspberry Pi container, manifest and workspace |
+| `/rpi:rpi-write-module` | wrynose and meta-raspberrypi rules |
+| `/rpi:rpi-flash` | Writes the whole card over the network, without removing it |
+| `/rpi:rpi-board-test` | Temperature, power and boot configuration checks |
 
 ## rdkb
 
@@ -52,6 +66,7 @@ specific to RDK-B, and win over the generic ones:
 ```bash
 claude plugin marketplace add Chakib08/embedded-linux-plugings   # or the path of a local clone
 claude plugin install yocto@embedded-linux-plugings
+claude plugin install rpi@embedded-linux-plugings                # optional, also installs yocto
 claude plugin install rdkb@embedded-linux-plugings               # optional, also installs yocto
 claude plugin install jetson@embedded-linux-plugings             # optional, also installs yocto
 ```
@@ -73,11 +88,12 @@ claude plugin install jetson@embedded-linux-plugings             # optional, als
 
 ```bash
 claude --agent yocto:yocto-developer
+claude --agent rpi:rpi-developer
 claude --agent rdkb:rdkb-developer
 claude --agent jetson:jetson-developer
 ```
 
-Then describe the task, for example: "add a hello-claude module with a C program, a script and a service, build it,
+Then describe the task, for example: "add a hello module with a C program, a script and a service, build it,
 flash it and test it on the board".
 
 ## Workspaces
@@ -87,18 +103,18 @@ skills create it from a profile:
 
 | Profile | Workspace | Sources |
 |---|---|---|
-| [rpi.conf](plugins/yocto/profiles/rpi.conf) | `~/rpi-dev` | [manifests, branch rpi-wrynose](https://github.com/Chakib08/manifests/tree/rpi-wrynose) |
+| [rpi.conf](plugins/rpi/profiles/rpi.conf) | `~/rpi-dev` | [manifests, branch rpi-wrynose](https://github.com/Chakib08/manifests/tree/rpi-wrynose) |
 | [rdkb.conf](plugins/rdkb/profiles/rdkb.conf) | `~/rdkb-dev` | [manifests, branch main](https://github.com/Chakib08/manifests) |
 | [jetson.conf](plugins/jetson/profiles/jetson.conf) | `~/jetson-dev` | [manifests, branch jetson-nano-kirkstone](https://github.com/Chakib08/manifests/tree/jetson-nano-kirkstone) |
 
-For another board, copy a profile and change it. An extension plugin like `rdkb` names its skills in `EXTENSION_SKILLS`.
+For another board, copy a profile and change it. An extension plugin like `rpi` names its skills in `EXTENSION_SKILLS`.
 
 ## Flashing
 
 `flash-sd.sh` writes the SD card without sudo, from a Docker container that is given only that disk. Claude asks for your
 approval of the exact disk before each flash.
 
-`flash-over-network.sh` rewrites the whole card of a running Raspberry Pi 4 without removing it. The board restarts once into
+`rpi-flash-network.sh` rewrites the whole card of a running Raspberry Pi 4 without removing it. The board restarts once into
 a small system in memory, which writes the image and reads it back. `--dry-run` does everything except the write. Keep the
 board powered: once the write starts, the old system is gone.
 

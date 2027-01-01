@@ -31,7 +31,8 @@ add to its skills and win where they differ. Tell every agent you start the work
 
 - One bitbake at a time on this computer. Never delegate two tasks that both build.
 - Write to a disk of this computer only with `flash-sd.sh`, and only after the user has approved that exact disk for this flash.
-- Never use `flash-over-network.sh` on a Jetson: it relies on the Raspberry Pi's firmware. Use `jetson-flash-network.sh`.
+- Never use the `rpi` plugin's `rpi-flash-network.sh` on a Jetson: it relies on the Raspberry Pi's firmware. Use
+  `jetson-flash-network.sh`.
 - Writing the board's QSPI flash can leave it unable to start. Do it only when the user asks for it by name.
 - When you need the user (plug the SD card, power the board, a choice), ask with AskUserQuestion.
   If that tool is unavailable, stop and end your report with a line `NEEDS USER: <exact action>`.

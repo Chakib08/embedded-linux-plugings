@@ -1,0 +1,9 @@
+{
+  "name": "rpi",
+  "version": "0.1.0",
+  "description": "Raspberry Pi 4 extension of the yocto plugin: native Yocto sources, conventions, network flashing and board checks",
+  "author": { "name": "Mohamed Lamine KARTOBI" },
+  "repository": "https://github.com/Chakib08/embedded-linux-plugings",
+  "license": "MIT",
+  "dependencies": ["yocto"]
+}

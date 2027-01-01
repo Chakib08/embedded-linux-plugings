@@ -1,0 +1,125 @@
+#!/bin/sh
+# /init of the small system that rewrites the SD card the board starts from. It runs entirely from memory.
+# rpi-flash-network.sh builds it and writes /flash.conf:
+#   MODE dry|write, STAGE (partition holding the image), CID and SECTORS of the card, SIZE and SHA of the image, XZ_SHA
+#
+# Until write_card starts, every failure restarts the board into its previous system, untouched.
+
+PATH=/bin
+export PATH
+WORK=/work
+
+log() {
+    echo "$*" >> "$WORK/log"
+    echo "card-installer: $*" > /dev/kmsg 2>/dev/null
+}
+
+# If this process ends, the kernel panics and restarts by itself (panic=10)
+restart() {
+    [ ! -x /bin/reboot ] || reboot -f
+    exit 1
+}
+
+hash() { sha256sum | cut -d' ' -f1; }
+
+# The log goes next to the staged image, for the previous system to read
+go_back() {
+    log "$1"
+    if mount -t ext4 "/dev/$STAGE" /mnt; then
+        cp "$WORK/log" /mnt/.card-installer/log
+        sync
+        umount /mnt
+    fi
+    restart
+}
+
+check_card() {
+    tries=0
+    while [ ! -b "/dev/$STAGE" ]; do
+        tries=$((tries + 1))
+        [ "$tries" -lt 30 ] || go_back "FAILED: /dev/$STAGE did not appear"
+        sleep 1
+    done
+    [ "$(cat /sys/block/mmcblk0/device/cid)" = "$CID" ] || go_back "FAILED: this is not the expected card"
+    [ "$(cat /sys/block/mmcblk0/size)" = "$SECTORS" ] || go_back "FAILED: the card size changed"
+}
+
+load_image() {
+    mount -t ext4 -o ro "/dev/$STAGE" /mnt || go_back "FAILED: cannot mount /dev/$STAGE"
+    cp /mnt/.card-installer/image.xz "$WORK/image.xz"
+    copied=$?
+    umount /mnt
+    [ "$copied" -eq 0 ] || go_back "FAILED: cannot load the image into memory"
+    [ "$(hash < "$WORK/image.xz")" = "$XZ_SHA" ] || go_back "FAILED: the staged image is damaged"
+    [ "$(xzcat "$WORK/image.xz" | hash)" = "$SHA" ] || go_back "FAILED: the image does not decompress correctly"
+    log "Image loaded into memory and checked"
+    ! grep -q '^/dev/mmcblk0' /proc/mounts || go_back "FAILED: the card is still in use"
+    log "Nothing is mounted from the card"
+}
+
+# The first SIZE bytes of a disk or file. Only the plain options of dd: a small busybox has no "head -c" or "dd conv="
+take() {
+    dd if="$1" bs=1M count=$((SIZE / 1048576)) 2>> "$WORK/log"
+    dd if="$1" bs=512 skip=$((SIZE / 1048576 * 2048)) count=$((SIZE % 1048576 / 512)) 2>> "$WORK/log"
+}
+
+# write_card <disk or file>
+write_card() {
+    for try in 1 2 3; do
+        log "Writing $1, attempt $try"
+        xzcat "$WORK/image.xz" | dd of="$1" bs=1M 2>> "$WORK/log"
+        sync
+        echo 3 > /proc/sys/vm/drop_caches   # read the card, not the page cache
+        if [ "$(take "$1" | hash)" = "$SHA" ]; then
+            log "Verified"
+            return 0
+        fi
+        log "$1 does not match the image"
+    done
+    return 1
+}
+
+main() {
+    mount -t proc proc /proc
+    mount -t sysfs sysfs /sys
+    mount -t devtmpfs devtmpfs /dev
+    mount -t tmpfs -o size=75% tmpfs "$WORK"
+    exec < /dev/null >> "$WORK/log" 2>&1
+    . /flash.conf
+    log "Started, mode $MODE"
+
+    # A hang before writing restarts the previous system, if the board has the tool
+    watchdog_pid=""
+    if [ -x /bin/watchdog ]; then
+        watchdog -T 15 -t 5 -F /dev/watchdog &
+        watchdog_pid=$!
+    fi
+
+    check_card
+    load_image
+    # Same code and image as for the card, in a dry run too: a tool that refuses its options is found out here
+    write_card "$WORK/rehearsal" || go_back "FAILED: the rehearsal in memory"
+    : > "$WORK/rehearsal"
+    log "Rehearsal in memory passed"
+    [ "$MODE" = write ] || go_back "DRY RUN OK"
+
+    # A restart in the middle of the write would leave a card that does not start
+    if [ -n "$watchdog_pid" ]; then
+        kill "$watchdog_pid"
+        wait "$watchdog_pid"
+    fi
+    # If nothing was written the previous system still starts; otherwise the card has to be flashed in a computer
+    write_card /dev/mmcblk0 || go_back "FAILED: the card could not be written"
+
+    # Leave a trace in the new boot partition
+    [ ! -x /bin/blockdev ] || blockdev --rereadpt /dev/mmcblk0
+    sleep 2
+    if mount -t vfat /dev/mmcblk0p1 /mnt; then
+        cp "$WORK/log" /mnt/card-installer.log
+        sync
+        umount /mnt
+    fi
+    restart
+}
+
+[ -n "$CARD_INSTALLER_TEST" ] || main
