@@ -12,6 +12,11 @@
       "name": "rdkb",
       "source": "./plugins/rdkb",
       "description": "RDK-B extension of the yocto plugin: RDK-B sources, conventions, data model checks and updates over SSH"
+    },
+    {
+      "name": "jetson",
+      "source": "./plugins/jetson",
+      "description": "Jetson Nano extension of the yocto plugin: meta-tegra sources, conventions, SD card and network flashing, and board checks"
     }
   ]
 }

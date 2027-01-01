@@ -1,0 +1,97 @@
+#!/bin/sh
+# Rewrites the SD card the Jetson runs from. jetson-flash-network.sh puts it at /run/initramfs/shutdown, in a tmpfs with a
+# busybox and the image. At the end of a reboot systemd makes that tmpfs the root directory and runs this as process 1,
+# when every other program has stopped.
+#   /flash.conf: MODE dry|write, CID and SECTORS of the card, SIZE SHA GZ_SHA of the image, SAMPLE_SIZE SAMPLE_SHA
+#
+# Until the card is written, every failure and every power cut leaves the previous system untouched.
+
+PATH=/bin
+export PATH
+
+log() {
+    echo "$*" >> /log
+    echo "card-writer: $*" > /dev/kmsg 2>/dev/null
+}
+
+# If process 1 ends without a restart, the kernel panics and restarts by itself
+restart() {
+    sync
+    reboot -f
+    exit 1
+}
+
+hash() { sha256sum | cut -d' ' -f1; }
+
+# The log goes to the previous system, which starts again
+go_back() {
+    log "$1"
+    if mount -t ext4 /dev/mmcblk0p1 /mnt 2>> /log || mount -o remount,rw /oldroot 2>> /log; then
+        [ -d /mnt/etc ] && to=/mnt || to=/oldroot
+        cp /log "$to/.card-writer.log"
+        sync
+        umount /mnt 2>/dev/null
+    fi
+    restart
+}
+
+# take <disk or file> <size>: its first bytes. Only plain options of dd, a small busybox has no others
+take() {
+    dd if="$1" bs=1M count=$(($2 / 1048576)) 2>> /log
+    dd if="$1" bs=512 skip=$(($2 / 1048576 * 2048)) count=$(($2 % 1048576 / 512)) 2>> /log
+}
+
+# write_card <disk or file> <compressed image> <size> <sha256>
+write_card() {
+    for try in 1 2 3; do
+        log "Writing $1, attempt $try"
+        zcat "$2" | dd of="$1" bs=1M 2>> /log
+        sync
+        echo 3 > /proc/sys/vm/drop_caches   # read the card, not the page cache
+        if [ "$(take "$1" "$3" | hash)" = "$4" ]; then
+            log "Verified"
+            return 0
+        fi
+        log "$1 does not match the image"
+    done
+    return 1
+}
+
+main() {
+    cd /
+    # The console inherited from systemd is open in the old root and would keep it busy
+    exec < /dev/null >> /log 2>&1
+    echo 10 > /proc/sys/kernel/panic
+    . /flash.conf
+    log "Started, mode $MODE"
+
+    # systemd may have left the hardware watchdog running, which would reset the board in the middle of the write
+    if [ -c /dev/watchdog ]; then
+        ( exec 9> /dev/watchdog; while printf . >&9; do : > /watchdog-served; sleep 5; done ) &
+        sleep 2
+        [ -f /watchdog-served ] || go_back "FAILED: cannot keep the watchdog quiet"
+        log "Watchdog is served"
+    fi
+
+    for m in $(grep -o ' /oldroot/[^ ]*' /proc/mounts | sort -r); do umount -l "$m"; done
+    umount /oldroot
+    ! grep -q '^/dev/mmcblk0' /proc/mounts || go_back "FAILED: the card is still in use"
+    log "Nothing is mounted from the card"
+    [ "$(cat /sys/block/mmcblk0/device/cid)" = "$CID" ] || go_back "FAILED: this is not the expected card"
+    [ "$(cat /sys/block/mmcblk0/size)" = "$SECTORS" ] || go_back "FAILED: the card size changed"
+    [ "$(hash < /image.gz)" = "$GZ_SHA" ] || go_back "FAILED: the image in memory is damaged"
+    [ "$(zcat /image.gz | hash)" = "$SHA" ] || go_back "FAILED: the image does not decompress correctly"
+    log "Image checked"
+
+    # Same code as for the card: a tool that refuses its options is found out here
+    write_card /rehearsal /sample.gz "$SAMPLE_SIZE" "$SAMPLE_SHA" || go_back "FAILED: the rehearsal in memory"
+    rm -f /rehearsal
+    log "Rehearsal in memory passed"
+    [ "$MODE" = write ] || go_back "DRY RUN OK"
+
+    # If nothing was written the previous system still starts; otherwise the card has to be flashed in a computer
+    write_card /dev/mmcblk0 /image.gz "$SIZE" "$SHA" || go_back "FAILED: the card could not be written"
+    restart
+}
+
+main
